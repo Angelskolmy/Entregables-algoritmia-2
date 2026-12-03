@@ -69,6 +69,11 @@ export let Servicios= new Map ([
         Nombre: "Control posquirúrgico", 
         Precio: 0,
 
+    }],
+
+    ["OFT560",{
+        Nombre: "Valoración oftalmológica",
+        Precio: 56000,
     }]
 
 ]);
@@ -86,7 +91,58 @@ export let mascotas = [
   "Trueno", "Cleo", "Bimba", "Copito", "Tigre"
 ]; 
  
-export let Especies= ["Perro", "Gato", "Loro", "Tortuga"]
+export let Especies= ["Perro", "Gato", "Loro", "Tortuga"] 
+
+export let catalogo = {
+    Nombre: "Patitas",
+    Servicios: [],
+    Subcategorias: [
+        {
+            Nombre: "Prevención",
+            Servicios: [Servicios.get("ERT544"), Servicios.get("RUT723")],
+            Subcategorias: []
+        },
+        {
+            Nombre: "Consultas",
+            Servicios: [],
+            Subcategorias: [
+                {
+                    Nombre: "Traumatología",
+                    Servicios: [Servicios.get("ASH722")],
+                    Subcategorias: [
+                        {
+                            Nombre: "Imágenes",
+                            Servicios: [Servicios.get("ROL782")],
+                            Subcategorias: []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            Nombre: "Cirugías",
+            Servicios: [Servicios.get("MAR092"), Servicios.get("YIT981")],
+            Subcategorias: [
+                {
+                    Nombre: "Seguimiento",
+                    Servicios: [Servicios.get("KAR458")],
+                    Subcategorias: []
+                }
+            ]
+        },
+        {
+            Nombre: "Especializada",
+            Servicios: [],
+            Subcategorias: [
+                {
+                    Nombre: "Oftalmología",
+                    Servicios: [Servicios.get("OFT560")],
+                    Subcategorias: []
+                }
+            ]
+        }
+    ]
+};
 
 
 export class Paciente_veterinario{ 
@@ -340,4 +396,240 @@ export class Link_vagons{
 
     }
 
+}  
+
+export class PacienteVetCola{ 
+
+    constructor(PETname=0, TutorCedula=0, HoraLLegada=0, motivoConsulta=0, Prioridad=0){ 
+
+        this.PETname= PETname 
+        this.TutorCedula= TutorCedula 
+        this.HoraLLegada= HoraLLegada 
+        this.motivoConsulta = motivoConsulta
+        this.Prioridad= Prioridad
+    }
+
+}
+
+export class Linked_Cola{ 
+
+
+    constructor(Genesis= null, Jaula=0, Apocalipto= null){ 
+
+        this.Genesis= Genesis 
+        this.Jaula= Jaula 
+        this.Apocalipto= Apocalipto
+
+    }
+
+    encolar(dato){
+        const nuevoNodo = new PlankNode(dato)
+
+        if(this.Estavacia()){
+            this.Genesis = nuevoNodo
+            this.Apocalipto = nuevoNodo
+        }
+        else{
+            this.Apocalipto.Proximo = nuevoNodo
+            this.Apocalipto = nuevoNodo
+        }
+
+        this.Jaula++
+        return true
+    }
+
+    Desencolar(){
+        if(this.Estavacia()){
+            return null
+        }
+
+        const dato = this.Genesis.ShrodingerBox
+        this.Genesis = this.Genesis.Proximo
+        this.Jaula--
+
+        if(this.Genesis === null){
+            this.Apocalipto = null
+        }
+
+        return dato
+    }
+
+    VerFrente(){
+        return this.Estavacia() ? null : this.Genesis.ShrodingerBox
+    }
+
+    Estavacia(){
+        return this.Genesis === null
+    }
+
+    LenCola(){
+        return this.Jaula
+    }
+
+    BuscarNodoEnCola(condicion){
+        let nodoActual = this.Genesis
+        let posicion = 0
+
+        let DicKost=0
+
+        while(nodoActual !== null){
+            if(condicion(nodoActual.ShrodingerBox)){
+                return DicKost={
+                    dato: nodoActual.ShrodingerBox,
+                    posicion,
+                }
+            }
+
+            nodoActual = nodoActual.Proximo
+            posicion++
+        }
+
+        return null
+    }
+
+    listarCola(){
+        let DatosCola = []
+        let nodoActual = this.Genesis
+
+        while(nodoActual !== null){
+            DatosCola.push(nodoActual.ShrodingerBox)
+            nodoActual = nodoActual.Proximo
+        }
+
+        console.table(DatosCola)
+        return DatosCola
+    }
+
+}
+
+export class RecepcionClinica{
+
+    constructor(){
+        this.urgencias = new Linked_Cola()
+        this.generales = new Linked_Cola()
+    }
+
+    registrarLlegada(turno){
+        if(turno.Prioridad === "Urgente"){
+            return this.urgencias.encolar(turno)
+        }
+
+        if(turno.Prioridad === "Generico"){
+            return this.generales.encolar(turno)
+        }
+
+        throw new RangeError(`Prioridad no reconocida: ${turno.Prioridad}`)
+    }
+
+    llamarSiguiente(){
+        if(!this.urgencias.Estavacia()){
+            return this.urgencias.Desencolar()
+        }
+
+        if(!this.generales.Estavacia()){
+            return this.generales.Desencolar()
+        }
+
+        return null
+    }
+}
+
+export class PilaEnlazada {
+    constructor() {
+        this.Tope = null
+        this.Tamanio = 0
+    }
+
+    Apilar(dato) {
+        const nuevoNodo = new PlankNode(dato, this.Tope)
+        this.Tope = nuevoNodo
+        this.Tamanio++
+    }
+
+    Desapilar() {
+        if (this.EstaVacia()) {
+            return null
+        }
+
+        const dato = this.Tope.ShrodingerBox
+        this.Tope = this.Tope.Proximo
+        this.Tamanio--
+
+        return dato
+    }
+
+    VerTope() {
+        return this.EstaVacia() ? null : this.Tope.ShrodingerBox
+    }
+
+    EstaVacia() {
+        return this.Tope === null
+    }
+
+    LenPila() {
+        return this.Tamanio
+    }
+
+    listarPila() {
+        const datosPila = []
+        let nodoActual = this.Tope
+
+        while(nodoActual !== null){
+            datosPila.push(nodoActual.ShrodingerBox)
+            nodoActual = nodoActual.Proximo
+        }
+
+        console.table(datosPila)
+        return datosPila
+    }
+}
+
+export class HistorialDeshacerRehacer {
+    constructor() {
+        this.PilaDeshacer = new PilaEnlazada()
+        this.PilaRehacer = new PilaEnlazada()
+    }
+
+    RegistrarAccion(accion) {
+        if (
+            accion === null ||
+            typeof accion !== "object" ||
+            typeof accion.deshacer !== "function" ||
+            typeof accion.rehacer !== "function"
+        ) {
+            throw new TypeError("La accion debe incluir funciones deshacer y rehacer.")
+        }
+
+        this.PilaDeshacer.Apilar(accion)
+
+        while (!this.PilaRehacer.EstaVacia()) {
+            this.PilaRehacer.Desapilar()
+        }
+
+        return true
+    }
+
+    Deshacer() {
+        const accion = this.PilaDeshacer.VerTope()
+        if (accion === null) {
+            return false
+        }
+
+        accion.deshacer()
+        this.PilaDeshacer.Desapilar()
+        this.PilaRehacer.Apilar(accion)
+        return true
+    }
+
+    Rehacer() {
+        const accion = this.PilaRehacer.VerTope()
+        if (accion === null) {
+            return false
+        }
+
+        accion.rehacer()
+        this.PilaRehacer.Desapilar()
+        this.PilaDeshacer.Apilar(accion)
+        return true
+    }
 }

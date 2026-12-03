@@ -195,6 +195,229 @@ Por cada mascota, el reporte recorre su historial para presentar las atenciones 
 
 El codigo actual tiene un `Historial` global tipo `Map` y una instancia compartida de `Link_vagons`; no se comprobo una clase `RegistroClinico` que mantenga una lista separada por mascota. `ReporteMrd` agrupa los valores del mapa por nombre y calcula conteo y monto, pero no se verifico que obtenga la ultima vacunacion mediante busqueda ni que los datos actuales produzcan los tres totales de aceptacion. El reporte que se ejecuta en este proyecto trabaja con los registros que existan en `Historial`.
 
+## MiniReto 5 - La cola
+
+### Traza de Lola, Toby y Mia
+
+En `Linked_Cola`, `Genesis` representa el frente y `Apocalipto` el final. En los dibujos, cada flecha es el enlace `Proximo`; el final siempre apunta a `null`.
+
+**Estado inicial**
+
+```text
+frente / Genesis --> null
+final  / Apocalipto --> null
+```
+
+**Paso 1: encolar Lola**
+
+```text
+frente / Genesis
+       |
+       v
+   [Lola | null]
+       ^
+       |
+final / Apocalipto
+```
+
+`Genesis` y `Apocalipto` cambian de `null` al nuevo nodo Lola.
+
+**Paso 2: encolar Toby**
+
+```text
+frente / Genesis
+       |
+       v
+   [Lola] --> [Toby | null]
+                       ^
+                       |
+                final / Apocalipto
+```
+
+`Genesis` no cambia. `Apocalipto` cambia de Lola a Toby, y `Lola.Proximo` apunta a Toby.
+
+**Paso 3: encolar Mia**
+
+```text
+frente / Genesis
+       |
+       v
+   [Lola] --> [Toby] --> [Mia | null]
+                                  ^
+                                  |
+                           final / Apocalipto
+```
+
+`Genesis` no cambia. `Apocalipto` cambia de Toby a Mia, y `Toby.Proximo` apunta a Mia.
+
+**Paso 4: desencolar una vez**
+
+```text
+Desencolar() devuelve Lola
+
+frente / Genesis
+       |
+       v
+   [Toby] --> [Mia | null]
+                       ^
+                       |
+                final / Apocalipto
+```
+
+`Genesis` cambia de Lola a Toby. `Apocalipto` sigue apuntando a Mia. Como la cola no queda vacia, el final no cambia.
+
+### Medicion con 100.000 turnos
+
+Se prepararon de antemano 100.000 objetos `PacienteVetCola`; no se incluyo la creacion de esos turnos en los tiempos. Para medir desencolar, se prepararon antes del cronometro una cola y un arreglo con las mismas referencias. Cada fila es una repeticion independiente. Se solicito recoleccion de memoria antes de iniciar cada cronometro, fuera del tiempo medido. Los tiempos estan en milisegundos (ms), medidos con `process.hrtime.bigint()` en Node.js v22.18.0. No se imprimieron datos durante el cronometraje.
+
+| Repeticion | Encolar cola enlazada (ms) | Desencolar cola enlazada (ms) | `push` arreglo (ms) | `shift` arreglo (ms) |
+|---:|---:|---:|---:|---:|
+| 1 | 13.441 | 5.458 | 9.810 | 9170.350 |
+| 2 | 36.651 | 8.346 | 10.999 | 8288.640 |
+| 3 | 37.380 | 7.688 | 14.430 | 8409.942 |
+| 4 | 29.884 | 10.949 | 12.501 | 8390.660 |
+| 5 | 33.520 | 7.982 | 14.419 | 8320.922 |
+| Mediana | 33.520 | 7.982 | 12.501 | 8390.660 |
+
+Los tiempos tienen variacion entre repeticiones, por lo que la mediana es mas representativa que una sola ejecucion. Para estos datos, `shift()` tardo una mediana de 8390.660 ms, frente a 7.982 ms para `Desencolar()` en la cola enlazada.
+
+### Por que cambia el tiempo
+
+`Array.shift()` quita el elemento de indice cero y debe reorganizar los indices de los elementos que quedan; el trabajo crece con la cantidad de elementos, O(n). En `Linked_Cola`, `Desencolar()` guarda el dato de `Genesis`, mueve `Genesis` a `Genesis.Proximo` y actualiza el contador; no recorre ni mueve los demas nodos, por eso es O(1). Encolar con arreglo usa `push()` y es O(1) amortizado; en la cola enlazada se crea un nodo y se conecta desde `Apocalipto`, tambien O(1).
+
+### Complejidad de las operaciones
+
+| Operacion | `Linked_Cola` | Arreglo con `push` / `shift` | Justificacion |
+|---|---:|---:|---|
+| Encolar | O(1) | `push`: O(1) amortizado | La cola enlaza desde `Apocalipto`; el arreglo agrega al final, aunque ocasionalmente puede crecer su capacidad. |
+| Desencolar | O(1) | `shift`: O(n) | La cola mueve `Genesis`; el arreglo debe desplazar/reindexar los elementos restantes. |
+| Ver frente | O(1) | `arreglo[0]`: O(1) | Se accede a una referencia o indice conocido. |
+| Esta vacia | O(1) | `length === 0`: O(1) | Se consulta `Genesis` o la propiedad `length`. |
+| Obtener tamano | O(1) | `length`: O(1) | La cola lee `Jaula`, que se mantiene al insertar/eliminar; el arreglo lee su propiedad `length`. |
+
+## MiniReto 6 - La recepcion
+
+### Reglas usadas en el calculo manual
+
+- El consultorio abre a las 08:00 y cada atencion dura 10 minutos, como en `SimularCola`.
+- Solo se agrega a una cola a quien ya llego.
+- Se atiende primero la cola urgente; dentro de cada prioridad se conserva FIFO.
+- Si una llegada ocurre exactamente cuando termina una atencion, se registra esa llegada antes de llamar al siguiente paciente. El programa registra llegadas con hora menor o igual al instante de liberacion.
+- Si no hay pacientes esperando, el consultorio espera a la proxima llegada.
+
+La tabla manual de abajo se preparo antes de ejecutar la comparacion determinista. La funcion `SimularCola` ya existia en el proyecto, por lo que no se puede afirmar que este calculo se hizo antes de programar; esa parte del orden de trabajo solicitado no se cumple retroactivamente.
+
+### Calculo manual
+
+Turnos de prueba, entregados en este orden:
+
+| Mascota | Prioridad | Llegada |
+|---|---|---:|
+| Lola | Urgente | 08:00 |
+| Toby | Generico | 08:10 |
+| Mia | Urgente | 08:05 |
+| Rex | Generico | 08:12 |
+| Kira | Urgente | 08:15 |
+
+| Consultorio libre / evento | Esperan en urgencias | Esperan en generales | A quien se llama | Inicio | Fin |
+|---|---|---|---|---:|---:|
+| 08:00; llega Lola | Lola | - | Lola | 08:00 | 08:10 |
+| 08:10; termina Lola y Toby llega exactamente ahora | Mia | Toby | Mia | 08:10 | 08:20 |
+| 08:20; termina Mia | Kira | Toby, Rex | Kira | 08:20 | 08:30 |
+| 08:30; termina Kira | - | Toby, Rex | Toby | 08:30 | 08:40 |
+| 08:40; termina Toby | - | Rex | Rex | 08:40 | 08:50 |
+
+Mia llega a las 08:05 durante la consulta de Lola. Rex y Kira tambien llegan mientras hay atencion. Por eso no pueden adelantarse a Lola, pero si esperan en sus respectivas colas para la siguiente liberacion.
+
+### Comparacion con el programa
+
+| Mascota | Resultado manual: llegada | Resultado manual: inicio | Espera manual | Resultado del programa: inicio | Espera del programa |
+|---|---:|---:|---:|---:|---:|
+| Lola | 08:00 | 08:00 | 0 min | 08:00 | 0 min |
+| Mia | 08:05 | 08:10 | 5 min | 08:10 | 5 min |
+| Kira | 08:15 | 08:20 | 5 min | 08:20 | 5 min |
+| Toby | 08:10 | 08:30 | 20 min | 08:30 | 20 min |
+| Rex | 08:12 | 08:40 | 28 min | 08:40 | 28 min |
+
+La salida determinista de `SimularCola(turnos)` coincide con el calculo manual. No se observo sintoma de error, por lo que no se plantea una hipotesis ni una correccion. Promedios: urgencias = (0 + 5 + 5) / 3 = **3.33 minutos**; generales = (20 + 28) / 2 = **24 minutos**.
+
+## MiniReto 7 - La pila y el editor
+
+### Decision de implementacion
+
+Se eligio una pila enlazada con nodos, igual que la cola enlazada del proyecto. `Apilar` crea un nodo encima de `Tope`; `Desapilar` mueve `Tope` al siguiente nodo. Ambas operaciones son O(1), no requieren desplazar los demas elementos y la estructura crece segun se necesite. Un arreglo con `push`/`pop` tambien seria sencillo y O(1) amortizado, pero los nodos mantienen consistencia con las estructuras enlazadas ya implementadas y muestran directamente el enlace entre elementos. El costo de esa consistencia es una referencia y una asignacion de nodo adicionales por elemento.
+
+### Traza de deshacer y rehacer
+
+En las dos columnas de historial, el tope esta a la izquierda. `Agregar A` significa la accion que inserto A; `Eliminar A` es la accion que retiro A. En la columna final, la pila de pacientes tambien se muestra de tope a fondo.
+
+| Paso | Pila de deshacer (tope primero) | Pila de rehacer (tope primero) | Estado de la pila de pacientes / resultado |
+|---|---|---|---|
+| 1. Agregar A | Agregar A | - | A |
+| 2. Agregar B | Agregar B, Agregar A | - | B, A |
+| 3. Eliminar A | Eliminar A, Agregar B, Agregar A | - | B |
+| 4. Deshacer | Agregar B, Agregar A | Eliminar A | B, A |
+| 5. Deshacer | Agregar A | Agregar B, Eliminar A | A |
+| 6. Rehacer | Agregar B, Agregar A | Eliminar A | B, A |
+| 7. Agregar C | Agregar C, Agregar B, Agregar A | - | C, B, A. La nueva accion limpia la pila de rehacer. |
+| 8. Rehacer | Agregar C, Agregar B, Agregar A | - | Sin cambios: `Rehacer()` devuelve `false` porque no hay acciones para rehacer. |
+
+La traza se verifico ejecutando las ocho operaciones con la pila y el historial del controlador. En particular, despues de deshacer dos veces, la accion que se rehace es `Agregar B`; agregar C crea una nueva rama y elimina la posibilidad de rehacer acciones anteriores.
+
+## MiniReto 8 - Integracion
+
+| Estructura | Principio | Uso en Patitas | Complejidad de operaciones principales |
+|---|---|---|---|
+| `PlankNode` (nodo) | Enlace secuencial al siguiente | Guarda un dato y la referencia `Proximo`; es el bloque de la lista, la cola y la pila. | Crear nodo y leer/escribir sus campos: O(1). |
+| `Link_vagons` (lista enlazada) | Secuencial | Conserva registros clinicos en `Alpha` y `Omega`. | Insertar al inicio/final: O(1) con las referencias actuales; buscar o recorrer: O(n); eliminar segun condicion: O(n) en general. |
+| `Linked_Cola` | FIFO | Almacena turnos, con `Genesis` como frente y `Apocalipto` como final. | Encolar, desencolar, ver frente, revisar vacia y tamano: O(1); buscar o listar: O(n). |
+| `PilaEnlazada` | LIFO | Almacena pacientes generados y las acciones de historial. | Apilar, desapilar, ver tope, revisar vacia y tamano: O(1); listar: O(n). |
+| `HistorialDeshacerRehacer` | LIFO en dos pilas | Mueve acciones entre `PilaDeshacer` y `PilaRehacer`; una nueva accion limpia rehacer. | Deshacer/rehacer: O(1) mas el costo de ejecutar el callback. Registrar una accion cuesta O(r) si hay que vaciar r acciones de rehacer. Deshacer un lote generado cuesta O(k), donde k es el tamano del lote. |
+| `RecepcionClinica` | Dos colas FIFO con prioridad | Mantiene una cola urgente y otra general; siempre llama primero desde urgencias. | Registrar llegada y llamar al siguiente: O(1), sin contar la simulacion completa. |
+| `SimularCola` | Recorrido cronologico y despacho por prioridad | Registra llegadas, simula atenciones de 10 minutos y calcula esperas. | Ordenar n llegadas: O(n log n); recorrer llegadas y despachos: O(n); calcular promedios: O(n). Total dominado por O(n log n). |
+| Arreglo usado como cola de referencia | FIFO con `push`/`shift` | Se usa solo como comparacion de rendimiento del MiniReto 5. | `push`: O(1) amortizado; `shift`: O(n); frente, vacia y `length`: O(1). |
+
+## MiniReto 9 - Recursion sobre el catalogo
+
+### Diseno escrito antes de programar
+
+El catalogo ya vive en `Models_Interlance.js`. Para respetar la estructura actual del proyecto y la instruccion de no crear carpetas, las funciones usaran ese objeto en vez de crear `src/catalogo.js`.
+
+| Funcion | Caso base | Reduccion | Combinacion |
+|---|---|---|---|
+| `contarServicios(categoria)` | Si la categoria no tiene subcategorias, el resultado es la cantidad de servicios locales. | Resolver recursivamente cada subcategoria directa. | Sumar los servicios locales y los resultados de todas las subcategorias. |
+| `listarCatalogo(categoria, nivel)` | Si no hay subcategorias, se imprimen la categoria y sus servicios, y termina esa rama. | Llamar a la misma funcion para cada subcategoria con `nivel + 1`. | Imprimir el nombre y servicios de la categoria actual con su sangria, seguido del contenido recursivo de sus subcategorias. Cada servicio muestra su precio. |
+| `profundidad(categoria)` | Una categoria sin subcategorias tiene profundidad 1. | Calcular la profundidad de cada subcategoria. | Sumar 1 al maximo de las profundidades hijas; si no hay hijas, el maximo se toma como 0. Se cuentan niveles de categorias, no servicios. |
+
+Esta formulacion permite que las tres funciones recorran subcategorias arbitrariamente profundas: al agregar una nueva rama al objeto, los recorridos no requieren nuevos `if` por nombre de categoria.
+
+### Cambio de catalogo y verificacion
+
+Se agrego `Especializada` al catalogo, con la subcategoria `Oftalmologia` y el servicio `Valoracion oftalmologica` a **$56.000**. El servicio tambien se agrego al mapa `Servicios`, de modo que el catalogo y las demas funciones que consultan ese mapa comparten el mismo registro. Para respetar la estructura existente, el catalogo continua en `Models_Interlance.js`; no se creo la carpeta `src`.
+
+| Comprobacion | Resultado |
+|---|---:|
+| `contarServicios("Cirugías")` | 3 |
+| `profundidad("Cirugías")` | 2 niveles |
+| Servicios de `Especializada` y sus subcategorias | 1 |
+| `profundidad("Especializada")` | 2 niveles |
+| Servicios de todo el catalogo | 8 |
+| Profundidad del catalogo desde `Patitas` | 4 niveles |
+
+`listarCatalogo` imprime las categorias con dos espacios adicionales por nivel y los servicios con su precio. La rama nueva aparece con el servicio y el precio indicado. Tambien se probaron las funciones con una categoria temporal de tres niveles para comprobar que la recursion no depende de la profundidad actual del catalogo.
+
+### Traza de llamadas de `contarServicios` en Cirugias
+
+`Cirugías` contiene dos servicios directamente; su subcategoria `Seguimiento` contiene uno y no tiene mas subcategorias.
+
+| Marco de llamada | Servicios locales | Subcategorias que se recorren | Retorno |
+|---|---:|---|---:|
+| `contarServicios(Cirugías)` | 2 | Llama a `contarServicios(Seguimiento)` | Espera el resultado hijo |
+| `contarServicios(Seguimiento)` | 1 | Ninguna; caso base | 1 |
+| Regreso a `contarServicios(Cirugías)` | 2 | Recibe 1 de `Seguimiento` | 2 + 1 = **3** |
+
+La entrada de menu permite ejecutar `contarServicios` y `profundidad` escogiendo una categoria de la estructura; `listarCatalogo` imprime el arbol completo. Las pruebas de escritorio y de ejecucion confirmaron el conteo, la profundidad, el precio y el recorrido de la nueva rama.
+
 ## Entrega y comprobaciones pendientes
 
 Los enunciados tambien solicitan un repositorio publico `patitas-motor`, los archivos `src/` y `pruebas/`, un `README.md`, pruebas reproducibles por reto y commits diferenciados, incluyendo una version `v0.1`. En el estado revisado, la carpeta del proyecto contiene los tres archivos JavaScript mencionados arriba; no contiene esos directorios ni ese README, y no se verifico un repositorio independiente `patitas-motor` ni los commits requeridos. Por tanto, las pruebas aisladas de esta bitacora no deben confundirse con el cumplimiento completo de esos criterios.

@@ -6,11 +6,21 @@ import{
     mascotas, 
     Paciente_veterinario, 
     Link_vagons, 
-    Especies
+    Especies, 
+    PacienteVetCola, 
+    Linked_Cola,
+    RecepcionClinica, 
+    PilaEnlazada,
+    HistorialDeshacerRehacer,
+    catalogo
 
 }from "./Models_Interlance.js"  
 
-export let Inst_linkedList= new Link_vagons()
+export let Inst_linkedList= new Link_vagons() 
+export let Inst_linkedCOla= new Linked_Cola() 
+export let Inst_LinkedPila= new PilaEnlazada()
+export const HistorialAccionesPila = new HistorialDeshacerRehacer()
+let TurnosProgramados = []
 
 export function GeneratorAuto(){ 
 
@@ -123,6 +133,7 @@ export function GeneratorAuto(){
 
     }
 } 
+
 
 export function GeneradorManual(){ 
 
@@ -680,6 +691,712 @@ export function ReporteMrd(){
 
     console.table(conrors)
 
+} 
 
+export function GeneratorAutoCola(){
 
+    console.log(`
+
+        cuantos pacientes desea ingresar a la cola
+
+        -1 100
+
+        -2 1000
+
+        -3 10000
+
+        -4 100000
+    `)
+
+    let OpGenr
+    while(true){
+
+        OpGenr = Number(prompts("ingrese numero de opcion deseado "))
+
+        if(OpGenr < 1 || OpGenr > 4 || !Number.isInteger(OpGenr)){
+            console.log("Numero de opcion inexistente")
+            continue
+        }
+
+        break
+    }
+
+    let GenBluk
+
+    if(OpGenr == 1){
+        GenBluk = 100
+    }
+    else if(OpGenr == 2){
+        GenBluk = 1000
+    }
+    else if(OpGenr == 3){
+        GenBluk = 10000
+    }
+    else if(OpGenr == 4){
+        GenBluk = 100000
+    }
+
+    TurnosProgramados = []
+
+    for(let Roar = 0; Roar < GenBluk; Roar++){
+
+        let CedNumPart = Math.floor(Math.random()*9000000000)+1000000000
+        let CedlDueño = "C.C "+CedNumPart
+
+        let NombreMascota = mascotas[
+            Math.floor(Math.random()*mascotas.length)
+        ]
+
+        let ServConsult = Array.from(Servicios.keys())[
+            Math.floor(Math.random()*Servicios.size)
+        ]
+
+        let Monto
+        let NombServ
+
+        for(let [urok, asrak] of Servicios.entries()){
+
+            if(ServConsult == urok){
+                NombServ = asrak.Nombre
+                Monto = asrak.Precio
+            }
+        }
+
+        const MinutoLlegada = Math.floor(Math.random() * (12 * 60 - 8 * 60 + 1)) + 8 * 60
+        let HoraLLegada = `${Math.floor(MinutoLlegada / 60).toString().padStart(2, "0")}:${(MinutoLlegada % 60).toString().padStart(2, "0")}`
+        let Prioridad = Math.floor(Math.random()*2) == 0
+            ? "Urgente"
+            : "Generico"
+
+        let PacienteCola = new PacienteVetCola(
+            NombreMascota,
+            CedlDueño,
+            HoraLLegada,
+            NombServ,
+            Prioridad
+        )
+
+        TurnosProgramados.push(PacienteCola)
+        Inst_linkedCOla.encolar(PacienteCola)
+    }
+
+    console.log(`${TurnosProgramados.length} turnos generados para la simulacion.`)
+    return TurnosProgramados
+} 
+
+export function GeneratorAutoPila(){
+
+    console.log(`
+
+        cuantos pacientes desea apilar
+
+        -1 100
+
+        -2 1000
+
+        -3 10000
+
+        -4 100000
+    `)
+
+    let OpGenr
+    while(true){
+
+        OpGenr = Number(prompts("ingrese numero de opcion deseado "))
+
+        if(OpGenr < 1 || OpGenr > 4 || !Number.isInteger(OpGenr)){
+            console.log("Numero de opcion inexistente")
+            continue
+        }
+
+        break
+    }
+
+    let GenBluk
+
+    if(OpGenr == 1){
+        GenBluk = 100
+    }
+    else if(OpGenr == 2){
+        GenBluk = 1000
+    }
+    else if(OpGenr == 3){
+        GenBluk = 10000
+    }
+    else if(OpGenr == 4){
+        GenBluk = 100000
+    }
+
+    const PacientesApilados = []
+
+    for(let Roar = 0; Roar < GenBluk; Roar++){
+
+        let CedNumPart = Math.floor(Math.random()*9000000000)+1000000000
+        let CedlDueño = "C.C "+CedNumPart
+
+        let NombreMascota = mascotas[
+            Math.floor(Math.random()*mascotas.length)
+        ]
+
+        let ServConsult = Array.from(Servicios.keys())[
+            Math.floor(Math.random()*Servicios.size)
+        ]
+
+        let NombServ
+
+        for(let [urok, asrak] of Servicios.entries()){
+            if(ServConsult == urok){
+                NombServ = asrak.Nombre
+            }
+        }
+
+        const MinutoLlegada = Math.floor(Math.random() * (12 * 60 - 8 * 60 + 1)) + 8 * 60
+        let HoraLLegada = `${Math.floor(MinutoLlegada / 60).toString().padStart(2, "0")}:${(MinutoLlegada % 60).toString().padStart(2, "0")}`
+        let Prioridad = Math.floor(Math.random()*2) == 0
+            ? "Urgente"
+            : "Generico"
+
+        let PacientePila = new PacienteVetCola(
+            NombreMascota,
+            CedlDueño,
+            HoraLLegada,
+            NombServ,
+            Prioridad
+        )
+
+        Inst_LinkedPila.Apilar(PacientePila)
+        PacientesApilados.push(PacientePila)
+    }
+
+    HistorialAccionesPila.RegistrarAccion({
+        deshacer: () => {
+            for(let i = 0; i < PacientesApilados.length; i++){
+                const esperado = PacientesApilados[PacientesApilados.length - 1 - i]
+                if(Inst_LinkedPila.VerTope() !== esperado){
+                    throw new Error("La pila cambio; no se puede deshacer este lote de forma segura.")
+                }
+                Inst_LinkedPila.Desapilar()
+            }
+        },
+        rehacer: () => {
+            for(const paciente of PacientesApilados){
+                Inst_LinkedPila.Apilar(paciente)
+            }
+        },
+    })
+
+    console.log(`${PacientesApilados.length} pacientes apilados.`)
+    return PacientesApilados
+}
+
+export function SimularCola(Turnos = TurnosProgramados){
+    if(!Array.isArray(Turnos)){
+        throw new TypeError("Los turnos de simulacion deben enviarse en un arreglo.")
+    }
+
+    if(Turnos.length === 0){
+        console.log("No hay turnos generados. Genere turnos antes de simular.")
+        return {
+            atenciones: [],
+            esperaPromedio: {
+                Urgente: 0,
+                Generico: 0,
+            },
+        }
+    }
+
+    const HoraInicio = 8 * 60
+    const HoraFin = 12 * 60
+    const DuracionAtencion = 10
+    const TurnosOrdenados = Turnos
+        .map((turno, orden) => {
+            if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(turno.HoraLLegada)){
+                throw new TypeError(`Hora de llegada invalida: ${turno.HoraLLegada}`)
+            }
+
+            const [hora, minuto] = turno.HoraLLegada.split(":").map(Number)
+            return {
+                turno,
+                orden,
+                minutoLlegada: hora * 60 + minuto,
+            }
+        })
+        .sort((a, b) => a.minutoLlegada - b.minutoLlegada || a.orden - b.orden)
+
+    for(const llegada of TurnosOrdenados){
+        if(llegada.minutoLlegada < HoraInicio || llegada.minutoLlegada > HoraFin){
+            throw new RangeError(
+                `${llegada.turno.PETname} llego fuera del horario 08:00-12:00.`
+            )
+        }
+    }
+
+    const Recepcion = new RecepcionClinica()
+    const Atenciones = []
+    let IndiceLlegada = 0
+    let TiempoActual = HoraInicio
+    let FinAtencion = null
+
+    const registrarLlegadasHasta = (limite) => {
+        while(
+            IndiceLlegada < TurnosOrdenados.length &&
+            TurnosOrdenados[IndiceLlegada].minutoLlegada <= limite
+        ){
+            Recepcion.registrarLlegada(TurnosOrdenados[IndiceLlegada].turno)
+            IndiceLlegada++
+        }
+    }
+
+    const iniciarSiguienteAtencion = () => {
+        const turno = Recepcion.llamarSiguiente()
+        if(turno === null){
+            return false
+        }
+
+        const [horaLlegada, minutoLlegada] = turno.HoraLLegada.split(":").map(Number)
+        const MinutoLlegada = horaLlegada * 60 + minutoLlegada
+
+        Atenciones.push({
+            Mascota: turno.PETname,
+            Prioridad: turno.Prioridad,
+            MotivoConsulta: turno.motivoConsulta,
+            HoraLlegada: turno.HoraLLegada,
+            HoraAtencion: `${Math.floor(TiempoActual / 60).toString().padStart(2, "0")}:${(TiempoActual % 60).toString().padStart(2, "0")}`,
+            MinutosEspera: TiempoActual - MinutoLlegada,
+        })
+
+        FinAtencion = TiempoActual + DuracionAtencion
+        return true
+    }
+
+    while(
+        IndiceLlegada < TurnosOrdenados.length ||
+        !Recepcion.urgencias.Estavacia() ||
+        !Recepcion.generales.Estavacia() ||
+        FinAtencion !== null
+    ){
+        const ProximaLlegada = IndiceLlegada < TurnosOrdenados.length
+            ? TurnosOrdenados[IndiceLlegada].minutoLlegada
+            : Infinity
+
+        if(FinAtencion !== null && FinAtencion <= ProximaLlegada){
+            TiempoActual = FinAtencion
+            FinAtencion = null
+            registrarLlegadasHasta(TiempoActual)
+            iniciarSiguienteAtencion()
+            continue
+        }
+
+        if(ProximaLlegada !== Infinity){
+            TiempoActual = Math.max(TiempoActual, ProximaLlegada)
+            registrarLlegadasHasta(TiempoActual)
+
+            if(FinAtencion === null){
+                iniciarSiguienteAtencion()
+            }
+            continue
+        }
+
+        if(FinAtencion !== null){
+            TiempoActual = FinAtencion
+            FinAtencion = null
+            iniciarSiguienteAtencion()
+        }
+    }
+
+    const EsperaPromedio = {}
+    for(const prioridad of ["Urgente", "Generico"]){
+        const pacientes = Atenciones.filter(turno => turno.Prioridad === prioridad)
+        EsperaPromedio[prioridad] = pacientes.length === 0
+            ? 0
+            : pacientes.reduce((total, turno) => total + turno.MinutosEspera, 0) / pacientes.length
+    }
+
+    console.table(Atenciones)
+    console.log(`Espera promedio urgente: ${EsperaPromedio.Urgente.toFixed(2)} minutos`)
+    console.log(`Espera promedio generales: ${EsperaPromedio.Generico.toFixed(2)} minutos`)
+
+    return {
+        atenciones: Atenciones,
+        esperaPromedio: EsperaPromedio,
+    }
+}
+
+export function ListarCol(){ 
+
+    const listartColaAst= Inst_linkedCOla.listarCola()
+
+    return
+}  
+
+export function ListarPila(){
+    return Inst_LinkedPila.listarPila()
+}
+
+export function BuscarNodoCola(){
+
+    let comparator 
+
+    while(true){ 
+        comparator= prompts("ingrese nombre de mascota a buscar ") 
+
+        if(!/^\p{L}+$/u.test(comparator) || comparator.length>30){ 
+            console.log("ingreso de nombre invalido") 
+            continue
+        } 
+
+        break
+    } 
+
+    let Busqueda= Inst_linkedCOla.BuscarNodoEnCola(Russ => Russ.PETname === comparator) 
+
+    if(Busqueda != null){ 
+
+        console.log("Busqueda exitosa") 
+        console.table(Busqueda.dato) 
+        return
+
+    }else{ 
+
+        console.log("ningun nodo encontrado") 
+        return
+
+    }
+
+} 
+
+export function EstadoABsol(){ 
+
+    let EstadoTab= Inst_linkedCOla.Estavacia()   
+    let TamañoTab= Inst_linkedCOla.LenCola()
+    let varico
+
+    if(EstadoTab == true){ 
+
+        varico= "Vacia"
+
+    }else{ 
+        varico= "In NODOS"
+    } 
+
+    let kruger={ 
+
+        EstadoCOla:varico, 
+        TmañoCola:TamañoTab,
+
+    } 
+
+    console.table(kruger)
+} 
+
+export function DesligarPuesto(){
+
+    let kunlun = Inst_linkedCOla.Desencolar() 
+    
+    console.table(kunlun)
+
+} 
+
+export function primerTurno(){ 
+
+    let kaladan= Inst_linkedCOla.VerFrente() 
+
+    console.table(kaladan)
+}
+
+function obtenerContenidoPila(){
+    const contenido = []
+    let nodoActual = Inst_LinkedPila.Tope
+
+    while(nodoActual !== null){
+        contenido.push(nodoActual.ShrodingerBox)
+        nodoActual = nodoActual.Proximo
+    }
+
+    return contenido
+}
+
+function reemplazarContenidoPila(contenido){
+    while(!Inst_LinkedPila.EstaVacia()){
+        Inst_LinkedPila.Desapilar()
+    }
+
+    for(let i = contenido.length - 1; i >= 0; i--){
+        Inst_LinkedPila.Apilar(contenido[i])
+    }
+}
+
+function seleccionarOpcionDeLista(titulo, opciones){
+    if(opciones.length === 0){
+        throw new Error(`No hay opciones disponibles para ${titulo.toLowerCase()}.`)
+    }
+
+    console.log(`\n${titulo}`)
+    for(let i = 0; i < opciones.length; i++){
+        console.log(`N° ${i + 1} - ${opciones[i]}`)
+    }
+
+    while(true){
+        const seleccion = Number(prompts("Ingrese el numero de opcion deseada "))
+        if(!Number.isInteger(seleccion) || seleccion < 1 || seleccion > opciones.length){
+            console.log("Numero de opcion ingresado invalido.")
+            continue
+        }
+
+        return opciones[seleccion - 1]
+    }
+}
+
+export function agregar(mascota, atencion){
+    if(mascota === undefined){
+        mascota = mascotas[Math.floor(Math.random() * mascotas.length)]
+    }
+
+    if(atencion === undefined){
+        const servicios = Array.from(
+            Servicios.values(),
+            servicio => servicio.Nombre
+        )
+        const CedNumPart = Math.floor(Math.random() * 9000000000) + 1000000000
+        const TutorCedula = `C.C ${CedNumPart}`
+        const motivoConsulta = seleccionarOpcionDeLista("Seleccione el servicio", servicios)
+        const Prioridad = seleccionarOpcionDeLista(
+            "Seleccione la prioridad",
+            ["Urgente", "Generico"]
+        )
+        const MinutoLlegada = Math.floor(Math.random() * (12 * 60 - 8 * 60 + 1)) + 8 * 60
+        const HoraLLegada = `${Math.floor(MinutoLlegada / 60).toString().padStart(2, "0")}:${(MinutoLlegada % 60).toString().padStart(2, "0")}`
+
+        atencion = { TutorCedula, HoraLLegada, motivoConsulta, Prioridad }
+    }
+
+    if(typeof mascota !== "string" || mascota.trim() === ""){
+        throw new TypeError("mascota debe ser un nombre no vacio.")
+    }
+
+    if(atencion === null || typeof atencion !== "object"){
+        throw new TypeError("atencion debe ser un objeto con los datos del turno.")
+    }
+
+    const paciente = new PacienteVetCola(
+        mascota,
+        atencion.TutorCedula,
+        atencion.HoraLLegada,
+        atencion.motivoConsulta,
+        atencion.Prioridad
+    )
+
+    Inst_LinkedPila.Apilar(paciente)
+    HistorialAccionesPila.RegistrarAccion({
+        deshacer: () => {
+            if(Inst_LinkedPila.VerTope() !== paciente){
+                throw new Error("La pila cambio; no se puede deshacer esta agregacion de forma segura.")
+            }
+            Inst_LinkedPila.Desapilar()
+        },
+        rehacer: () => Inst_LinkedPila.Apilar(paciente),
+    })
+
+    console.log("Paciente agregado a la pila.")
+    console.table(paciente)
+    return paciente
+}
+
+export function eliminar(mascota, condicion){
+    if(mascota === undefined){
+        mascota = prompts("Ingrese el nombre de la mascota a eliminar ")
+    }
+
+    if(condicion === undefined){
+        condicion = () => true
+    }
+
+    if(typeof mascota !== "string" || mascota.trim() === ""){
+        throw new TypeError("mascota debe ser un nombre no vacio.")
+    }
+
+    if(typeof condicion !== "function"){
+        throw new TypeError("condicion debe ser una funcion.")
+    }
+
+    const contenidoAntes = obtenerContenidoPila()
+    const indice = contenidoAntes.findIndex(
+        paciente => paciente.PETname === mascota && condicion(paciente)
+    )
+
+    if(indice === -1){
+        console.log("No se encontro esa mascota en la pila.")
+        return null
+    }
+
+    const eliminado = contenidoAntes[indice]
+    const contenidoDespues = contenidoAntes.filter((_, posicion) => posicion !== indice)
+    reemplazarContenidoPila(contenidoDespues)
+
+    HistorialAccionesPila.RegistrarAccion({
+        deshacer: () => reemplazarContenidoPila(contenidoAntes),
+        rehacer: () => reemplazarContenidoPila(contenidoDespues),
+    })
+
+    console.log("Paciente eliminado de la pila.")
+    console.table(eliminado)
+    return eliminado
+}
+
+export function deshacer(){
+    const resultado = HistorialAccionesPila.Deshacer()
+    if(!resultado){
+        console.log("No hay acciones para deshacer.")
+    }else{
+        console.log("Accion de pila deshecha.")
+    }
+    return resultado
+}
+
+export function rehacer(){
+    const resultado = HistorialAccionesPila.Rehacer()
+    if(!resultado){
+        console.log("No hay acciones para rehacer.")
+    }else{
+        console.log("Accion de pila rehecha.")
+    }
+    return resultado
+}
+
+function esCategoriaValida(categoria){
+    return categoria !== null &&
+        typeof categoria === "object" &&
+        typeof categoria.Nombre === "string" &&
+        Array.isArray(categoria.Servicios) &&
+        Array.isArray(categoria.Subcategorias)
+}
+
+function enumerarCategorias(categoria, ruta = [], resultado = []){
+    const rutaActual = [...ruta, categoria.Nombre]
+    resultado.push({
+        categoria,
+        ruta: rutaActual.join(" / "),
+    })
+
+    for(const subcategoria of categoria.Subcategorias){
+        enumerarCategorias(subcategoria, rutaActual, resultado)
+    }
+
+    return resultado
+}
+
+function buscarCategoria(nombre, categoria = catalogo){
+    if(categoria.Nombre === nombre){
+        return categoria
+    }
+
+    for(const subcategoria of categoria.Subcategorias){
+        const encontrada = buscarCategoria(nombre, subcategoria)
+        if(encontrada !== null){
+            return encontrada
+        }
+    }
+
+    return null
+}
+
+function seleccionarCategoriaCatalogo(){
+    const opciones = enumerarCategorias(catalogo)
+    console.log("Seleccione una categoria del catalogo:")
+
+    for(let i = 0; i < opciones.length; i++){
+        console.log(`N° ${i + 1} - ${opciones[i].ruta}`)
+    }
+
+    while(true){
+        const seleccion = Number(prompts("Ingrese el numero de opcion deseada "))
+        if(!Number.isInteger(seleccion) || seleccion < 1 || seleccion > opciones.length){
+            console.log("Numero de opcion ingresado invalido.")
+            continue
+        }
+
+        return opciones[seleccion - 1].categoria
+    }
+}
+
+function resolverCategoria(categoria){
+    if(categoria === undefined){
+        return seleccionarCategoriaCatalogo()
+    }
+
+    if(typeof categoria === "string"){
+        const encontrada = buscarCategoria(categoria)
+        if(encontrada === null){
+            throw new RangeError(`No existe la categoria "${categoria}" en el catalogo.`)
+        }
+        return encontrada
+    }
+
+    if(!esCategoriaValida(categoria)){
+        throw new TypeError("categoria debe ser un nombre o un nodo valido del catalogo.")
+    }
+
+    return categoria
+}
+
+export function contarServicios(categoria, mostrarResultado = true){
+    const categoriaActual = resolverCategoria(categoria)
+    let total = categoriaActual.Servicios.length
+
+    for(const subcategoria of categoriaActual.Subcategorias){
+        total += contarServicios(subcategoria, false)
+    }
+
+    if(mostrarResultado){
+        console.log(
+            `Servicios en ${categoriaActual.Nombre} y sus subcategorias: ${total}`
+        )
+    }
+
+    return total
+}
+
+export function listarCatalogo(categoria = catalogo, nivel = 0, imprimir = true){
+    const categoriaActual = resolverCategoria(categoria)
+    if(!Number.isInteger(nivel) || nivel < 0){
+        throw new RangeError("nivel debe ser un entero mayor o igual a cero.")
+    }
+
+    const sangriaCategoria = "  ".repeat(nivel)
+    const sangriaServicio = "  ".repeat(nivel + 1)
+    const lineas = [`${sangriaCategoria}${categoriaActual.Nombre}`]
+
+    for(const servicio of categoriaActual.Servicios){
+        const precio = new Intl.NumberFormat("es-CO").format(servicio.Precio)
+        lineas.push(`${sangriaServicio}- ${servicio.Nombre}: $${precio}`)
+    }
+
+    for(const subcategoria of categoriaActual.Subcategorias){
+        lineas.push(...listarCatalogo(subcategoria, nivel + 1, false))
+    }
+
+    if(imprimir){
+        console.log(lineas.join("\n"))
+    }
+
+    return lineas
+}
+
+export function profundidad(categoria, mostrarResultado = true){
+    const categoriaActual = resolverCategoria(categoria)
+    let profundidadHijas = 0
+
+    for(const subcategoria of categoriaActual.Subcategorias){
+        profundidadHijas = Math.max(
+            profundidadHijas,
+            profundidad(subcategoria, false)
+        )
+    }
+
+    const resultado = profundidadHijas + 1
+    if(mostrarResultado){
+        console.log(`Profundidad de ${categoriaActual.Nombre}: ${resultado}`)
+    }
+
+    return resultado
 }
