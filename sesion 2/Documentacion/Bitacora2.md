@@ -432,6 +432,8 @@ Las pruebas se hicieron desde el nodo raiz `Patitas`, para comprobar que la busq
 
 La ruta termina en el servicio porque el modelo de servicios solo contiene `Nombre` y `Precio`; no relaciona servicios con especies o mascotas. Por esa razon no se agrega `Gata` a la ruta del ejemplo: esa relacion no existe en el catalogo actual.
 
+En la ejecucion interactiva, `prompt-sync` puede entregar un caracter de reemplazo (`�`) cuando la consola no decodifica bien una vocal acentuada. La comparacion exacta rechazaba entonces `Vacunaci�n anual`, aunque el servicio estuviera en `Prevenci�n`. Para evitar que el usuario tenga que reescribir nombres acentuados, `buscarServicio` y `rutaDeServicio` ahora muestran opciones numeradas con la ruta y el precio de cada servicio de la categoria y sus subcategorias. Las llamadas directas tambien comparan nombres sin distinguir tildes y toleran ese caracter de reemplazo. Se verificaron los nombres exacto, sin tilde y con el caracter de reemplazo; los tres localizan el servicio correcto.
+
 ### Precio de paquete con descuento unico
 
 `precioPaquete` utiliza una funcion auxiliar que suma primero los precios sin descuento. Solo despues de terminar el recorrido aplica el 10 % una vez.
@@ -466,7 +468,7 @@ Las cuatro funciones se pueden ejecutar desde las nuevas opciones del menu; cuan
 
 ## Entrega y comprobaciones pendientes
 
-Los enunciados tambien solicitan un repositorio publico `patitas-motor`, los archivos `src/` y `pruebas/`, un `README.md`, pruebas reproducibles por reto y commits diferenciados, incluyendo una version `v0.1`. En el estado revisado, la carpeta del proyecto contiene los tres archivos JavaScript mencionados arriba; no contiene esos directorios ni ese README, y no se verifico un repositorio independiente `patitas-motor` ni los commits requeridos. Por tanto, las pruebas aisladas de esta bitacora no deben confundirse con el cumplimiento completo de esos criterios.
+Se agregaron la documentacion de producto en `sesion 2/Documentacion/Readme.md`, la demostracion `sesion 2/demo.js` y la prueba `sesion 2/Patitas-clinica-analitica/todo.js`. Por decision de mantener la estructura existente, no se creo `src/` ni se movieron las clases; la demostracion y las pruebas importan los modelos y funciones existentes. La prueba final informa `OK` o `FALLA` para los casos normales y borde del nodo, la lista, la cola, la pila, la recepcion y el historial de edicion. No se verifico un repositorio independiente `patitas-motor`, su publicacion ni los commits/versiones solicitados en otros enunciados.
 
 La ejecucion interactiva actual se inicia desde `sesion 2` con:
 
@@ -475,3 +477,60 @@ node .\IndexApogis.js
 ```
 
 La generacion manual/automatica usa `prompt-sync`; para probar las funciones de forma repetible conviene incorporar mas adelante scripts de prueba no interactivos, sin alterar los datos clinicos de produccion.
+
+## MiniReto 11 - Recursion en la lista enlazada
+
+### Metodos recursivos
+
+En `Link_vagons` se agregaron `tamanioRecursivo()`, `costoTotalRecursivo()` y `buscarRecursivo(condicion)`. Cada metodo inicia su recorrido desde `Alpha` y delega el trabajo en una funcion auxiliar que recibe el nodo actual. El caso base de los tres recorridos es llegar a `null`. `buscarRecursivo` conserva el resultado de `BusquedaNodo`: devuelve `false` si no encuentra coincidencia o un arreglo con el nodo encontrado.
+
+`imprimirAlReves()` llama primero a su auxiliar con el siguiente nodo y solo imprime el nodo actual cuando la llamada recursiva retorna. Asi las atenciones salen desde la mas reciente hasta la mas antigua. No crea arreglos ni pilas explicitas: la pila de llamadas conserva temporalmente cada nodo pendiente y los procesa al desapilar los marcos.
+
+### Comparacion con Lola, Toby y Mia
+
+Se crearon listas de prueba independientes, sin modificar el historial clinico activo. En cada lista se compararon el tamano y el costo recursivos con sus recorridos iterativos; tambien se comparo la busqueda iterativa con la recursiva.
+
+| Historial | Tamano iterativo | Tamano recursivo | Costo iterativo | Costo recursivo | Busqueda |
+|---|---:|---:|---:|---:|---|
+| Lola | 3 | 3 | $275.000 | $275.000 | Coincide |
+| Toby | 3 | 3 | $265.000 | $265.000 | Coincide |
+| Mia | 1 | 1 | $280.000 | $280.000 | Coincide |
+
+Las tres comparaciones terminaron correctamente. Tambien se comprobo que la impresion inversa conserva el orden esperado y que tamano, costo y busqueda funcionan en una lista vacia.
+
+### Prueba con 100.000 atenciones
+
+La opcion 26 genera una lista temporal con 100.000 atenciones y ejecuta `tamanioRecursivo()`. En la ejecucion observada, la generacion tomo 45 ms y el tamano iterativo almacenado fue 100.000. El recorrido recursivo termino con `RangeError: Maximum call stack size exceeded`; la funcion de prueba lo informa en vez de ocultarlo. El tiempo de generacion depende del equipo y no es una garantia de rendimiento.
+
+El fallo ocurre porque cada nodo agrega un marco a la pila de llamadas. La lista ocupa O(n) memoria para almacenar sus nodos y la version recursiva, ademas, necesita O(n) memoria auxiliar para los marcos. La version iterativa del tamano recorre la misma lista con O(1) memoria auxiliar y no depende de la profundidad de la pila del lenguaje.
+
+### Complejidad temporal y espacial
+
+La memoria de la tabla es auxiliar y no incluye los nodos que ya forman parte de la lista.
+
+| Operacion | Version iterativa: tiempo | Version iterativa: memoria | Version recursiva: tiempo | Version recursiva: memoria |
+|---|---|---|---|---|
+| Tamano | O(n), visita cada nodo | O(1), conserva un contador y un cursor | O(n), una llamada por nodo | O(n), un marco por nodo |
+| Costo total | O(n), suma el costo de cada nodo | O(1), conserva el total y un cursor | O(n), suma un nodo por llamada | O(n), un marco por nodo |
+| Buscar | O(n) en el peor caso; puede detenerse antes | O(1), conserva el cursor | O(n) en el peor caso; puede detenerse antes | O(n) en el peor caso por los marcos activos |
+| Imprimir al reves | No hay una version iterativa en la lista actual; una alternativa con pila explicita usa O(n) tiempo y O(n) memoria | O(n) si se usa una pila explicita | O(n), visita e imprime cada nodo | O(n), conserva las llamadas pendientes |
+
+Las operaciones de busqueda requieren O(1) tiempo y memoria adicional si el primer nodo coincide; en el peor caso recorren toda la lista. Para la impresion inversa se eligio la recursion para cumplir la restriccion de no usar arreglos ni pilas explicitas.
+
+## Cierre - resumen de MiniRetos y estructuras elegidas
+
+| MiniReto | Construccion y estructura elegida | Motivo |
+|---|---|---|
+| 1. Nodo y enlaces | `PlankNode` contiene el dato y la referencia al nodo siguiente. | El enlace secuencial permite recorrer el historial sin desplazar otros registros. |
+| 2. Lista enlazada | `Link_vagons` conserva cabeza (`Alpha`), cola (`Omega`) y tamano (`Dimension`). | Las referencias a ambos extremos permiten insertar al inicio y al final en O(1). |
+| 3. Busqueda e insercion/eliminacion | Se amplian las operaciones de la lista enlazada para buscar por condicion y actualizar enlaces. | La lista evita desplazar elementos; la busqueda y la eliminacion por condicion requieren recorrido O(n). |
+| 4. Registro clinico e informes | El dominio usa datos de atenciones y listas enlazadas; la demo crea un historial separado por mascota. El sistema existente conserva su `Map` global de datos y no se migro. | La lista mantiene el orden de atencion; el `Map` existente se conserva para no cambiar el almacenamiento del menu. |
+| 5. Cola | `Linked_Cola` implementa FIFO con referencias al frente y al final. | Encolar y desencolar se realizan en O(1), a diferencia de desplazar los elementos de un arreglo con `shift()`. |
+| 6. Recepcion | `RecepcionClinica` coordina una cola urgente y otra general. | Dos colas FIFO mantienen el orden de llegada por prioridad y permiten atender primero las urgencias. |
+| 7. Pila y editor | `PilaEnlazada` implementa LIFO; `HistorialDeshacerRehacer` utiliza una pila para deshacer y otra para rehacer. | Las acciones mas recientes se procesan primero y las operaciones principales de pila son O(1). |
+| 8. Integracion | Se conectan nodos, lista, colas, pilas, recepcion, historial de acciones y catalogo. | Cada estructura resuelve una necesidad distinta; la complejidad queda documentada por operacion. |
+| 9. Recursion del catalogo | El catalogo se representa como categorias que contienen subcategorias y servicios; conteo, listado y profundidad recorren ese arbol. | La misma logica acepta nuevas ramas sin agregar condiciones especificas por nombre. |
+| 10. Consultas del catalogo | Busqueda, ruta, precio de paquete y rango recorren la jerarquia del catalogo. | El recorrido recursivo consulta cualquier nivel y conserva el descuento unico al final del calculo. |
+| 11. Recursion de la lista | Auxiliares recursivos calculan tamano, costo y busqueda; la impresion inversa usa el retorno de las llamadas. | El orden inverso se obtiene sin arreglos ni pilas explicitas; se documenta el costo O(n) de la pila de llamadas. |
+
+Para evitar afectar las importaciones existentes, las clases siguen en `sesion 2/Patitas-clinica-analitica/`; el `README.md`, la demostracion y las pruebas son adiciones que reutilizan ese codigo. No se creo la estructura `src/` porque implicaria duplicar o reubicar la implementacion actual.

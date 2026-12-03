@@ -1401,21 +1401,102 @@ export function profundidad(categoria, mostrarResultado = true){
     return resultado
 }
 
-export function buscarServicio(categoria, nombre, mostrarResultado = true){
+function normalizarNombreServicio(nombre){
+    return nombre
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLocaleLowerCase()
+}
+
+function coincideNombreServicio(nombreCatalogo, nombreBuscado){
+    const nombreNormalizado = normalizarNombreServicio(nombreCatalogo)
+    const busquedaNormalizada = normalizarNombreServicio(nombreBuscado)
+
+    if(nombreNormalizado === busquedaNormalizada){
+        return true
+    }
+
+    if(!busquedaNormalizada.includes("\uFFFD")){
+        return false
+    }
+
+    const partesEscapadas = busquedaNormalizada
+        .split("\uFFFD")
+        .map(parte => parte.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    const patron = partesEscapadas.join("[\\s\\S]")
+    return new RegExp(`^${patron}$`).test(nombreNormalizado)
+}
+
+function enumerarServiciosCatalogo(categoria, ruta, resultado = []){
+    for(const servicio of categoria.Servicios){
+        resultado.push({
+            servicio,
+            ruta: [...ruta, servicio.Nombre],
+        })
+    }
+
+    for(const subcategoria of categoria.Subcategorias){
+        enumerarServiciosCatalogo(
+            subcategoria,
+            [...ruta, subcategoria.Nombre],
+            resultado
+        )
+    }
+
+    return resultado
+}
+
+function seleccionarServicioCatalogo(categoria){
+    const rutaCategoria = encontrarRutaCategoria(categoria) || [categoria.Nombre]
+    const opciones = enumerarServiciosCatalogo(categoria, rutaCategoria)
+
+    if(opciones.length === 0){
+        console.log(`No hay servicios en ${categoria.Nombre} ni en sus subcategorias.`)
+        return null
+    }
+
+    console.log("Seleccione el servicio que desea buscar:")
+    for(let i = 0; i < opciones.length; i++){
+        const { servicio, ruta } = opciones[i]
+        const precio = new Intl.NumberFormat("es-CO").format(servicio.Precio)
+        console.log(`N° ${i + 1} - ${ruta.join(" > ")} ($${precio})`)
+    }
+
+    while(true){
+        const seleccion = Number(prompts("Ingrese el numero de opcion deseada "))
+        if(!Number.isInteger(seleccion) || seleccion < 1 || seleccion > opciones.length){
+            console.log("Numero de opcion ingresado invalido.")
+            continue
+        }
+
+        return opciones[seleccion - 1]
+    }
+}
+
+export function buscarServicio(categoria, nombre, mostrarResultado = true, servicioObjetivo = null){
     const categoriaActual = resolverCategoria(categoria)
     if(nombre === undefined){
-        nombre = prompts("Ingrese el nombre del servicio a buscar ")
+        const seleccion = seleccionarServicioCatalogo(categoriaActual)
+        if(seleccion === null){
+            return null
+        }
+        nombre = seleccion.servicio.Nombre
+        servicioObjetivo = seleccion.servicio
     }
 
     if(typeof nombre !== "string" || nombre.trim() === ""){
         throw new TypeError("nombre debe ser un texto no vacio.")
     }
 
-    const nombreBuscado = nombre.trim().toLocaleLowerCase()
+    nombre = nombre.trim()
     let encontrado = null
 
     for(const servicio of categoriaActual.Servicios){
-        if(servicio.Nombre.toLocaleLowerCase() === nombreBuscado){
+        if(
+            servicioObjetivo === null
+                ? coincideNombreServicio(servicio.Nombre, nombre)
+                : servicio === servicioObjetivo
+        ){
             encontrado = servicio
             break
         }
@@ -1423,7 +1504,12 @@ export function buscarServicio(categoria, nombre, mostrarResultado = true){
 
     if(encontrado === null){
         for(const subcategoria of categoriaActual.Subcategorias){
-            encontrado = buscarServicio(subcategoria, nombre, false)
+            encontrado = buscarServicio(
+                subcategoria,
+                nombre,
+                false,
+                servicioObjetivo
+            )
             if(encontrado !== null){
                 break
             }
@@ -1462,24 +1548,39 @@ function encontrarRutaCategoria(categoriaBuscada, categoriaActual = catalogo, ru
     return null
 }
 
-export function rutaDeServicio(categoria, nombre, ruta = null, mostrarResultado = true){
+export function rutaDeServicio(
+    categoria,
+    nombre,
+    ruta = null,
+    mostrarResultado = true,
+    servicioObjetivo = null
+){
     const categoriaActual = resolverCategoria(categoria)
     if(nombre === undefined){
-        nombre = prompts("Ingrese el nombre del servicio ")
+        const seleccion = seleccionarServicioCatalogo(categoriaActual)
+        if(seleccion === null){
+            return null
+        }
+        nombre = seleccion.servicio.Nombre
+        servicioObjetivo = seleccion.servicio
     }
 
     if(typeof nombre !== "string" || nombre.trim() === ""){
         throw new TypeError("nombre debe ser un texto no vacio.")
     }
 
+    nombre = nombre.trim()
     const rutaCategoria = ruta === null
         ? encontrarRutaCategoria(categoriaActual) || [categoriaActual.Nombre]
         : ruta
-    const nombreBuscado = nombre.trim().toLocaleLowerCase()
     let rutaEncontrada = null
 
     for(const servicio of categoriaActual.Servicios){
-        if(servicio.Nombre.toLocaleLowerCase() === nombreBuscado){
+        if(
+            servicioObjetivo === null
+                ? coincideNombreServicio(servicio.Nombre, nombre)
+                : servicio === servicioObjetivo
+        ){
             rutaEncontrada = [...rutaCategoria, servicio.Nombre]
             break
         }
@@ -1491,7 +1592,8 @@ export function rutaDeServicio(categoria, nombre, ruta = null, mostrarResultado 
                 subcategoria,
                 nombre,
                 [...rutaCategoria, subcategoria.Nombre],
-                false
+                false,
+                servicioObjetivo
             )
             if(rutaEncontrada !== null){
                 break
@@ -1567,4 +1669,146 @@ export function serviciosEnRango(categoria, min, max, imprimir = true){
     }
 
     return encontrados
+}
+
+function costoTotalIterativo(lista){
+    let total = 0
+    let nodoActual = lista.Alpha
+
+    while(nodoActual !== null){
+        const costo = nodoActual.ShrodingerBox.MontoConsult
+        if(!Number.isFinite(costo)){
+            throw new TypeError("Cada atencion debe tener un MontoConsult numerico.")
+        }
+        total += costo
+        nodoActual = nodoActual.Proximo
+    }
+
+    return total
+}
+
+function agregarAtencionDePrueba(lista, mascota, idServicio, fecha){
+    const servicio = Servicios.get(idServicio)
+    if(servicio === undefined){
+        throw new RangeError(`No existe el servicio de prueba ${idServicio}.`)
+    }
+
+    lista.NewNodoEnd(new Paciente_veterinario(
+        "C.C. 1000000000",
+        mascota,
+        fecha,
+        "Gato",
+        servicio.Nombre,
+        servicio.Precio,
+        4,
+        "Dra. Ríos"
+    ))
+}
+
+function compararResultadosRecursivos(lista, mascota){
+    const condicion = atencion => atencion.PetName === mascota
+    const busquedaIterativa = lista.BusquedaNodo(condicion)
+    const busquedaRecursiva = lista.buscarRecursivo(condicion)
+    const busquedaCoincide = busquedaIterativa === false
+        ? busquedaRecursiva === false
+        : busquedaRecursiva !== false &&
+            busquedaIterativa[0] === busquedaRecursiva[0]
+    const tamanioIterativo = lista.TamañoListTupo()
+    const tamanioRecursivo = lista.tamanioRecursivo()
+    const costoIterativo = costoTotalIterativo(lista)
+    const costoRecursivo = lista.costoTotalRecursivo()
+
+    return {
+        TamanioIterativo: tamanioIterativo,
+        TamanioRecursivo: tamanioRecursivo,
+        CostoIterativo: costoIterativo,
+        CostoRecursivo: costoRecursivo,
+        BusquedaCoincide: busquedaCoincide,
+        ResultadosCoinciden:
+            tamanioIterativo === tamanioRecursivo &&
+            costoIterativo === costoRecursivo &&
+            busquedaCoincide,
+    }
+}
+
+export function VerificarRecursividadHistoriales(){
+    const historialLola = new Link_vagons()
+    agregarAtencionDePrueba(historialLola, "Lola", "ERT544", "2025-02-02")
+    agregarAtencionDePrueba(historialLola, "Lola", "RUT723", "2025-03-15")
+    agregarAtencionDePrueba(historialLola, "Lola", "YIT981", "2025-05-20")
+
+    const historialToby = new Link_vagons()
+    agregarAtencionDePrueba(historialToby, "Toby", "ERT544", "2025-01-10")
+    agregarAtencionDePrueba(historialToby, "Toby", "ASH722", "2025-04-04")
+    agregarAtencionDePrueba(historialToby, "Toby", "ROL782", "2025-06-11")
+
+    const historialMia = new Link_vagons()
+    agregarAtencionDePrueba(historialMia, "Mía", "MAR092", "2025-02-18")
+
+    const resultados = {
+        Lola: compararResultadosRecursivos(historialLola, "Lola"),
+        Toby: compararResultadosRecursivos(historialToby, "Toby"),
+        "Mía": compararResultadosRecursivos(historialMia, "Mía"),
+    }
+
+    if(
+        !resultados.Lola.ResultadosCoinciden ||
+        !resultados.Toby.ResultadosCoinciden ||
+        !resultados["Mía"].ResultadosCoinciden
+    ){
+        throw new Error("Los resultados recursivos no coinciden con los iterativos.")
+    }
+
+    console.table(resultados)
+    console.log("Los tamaños, costos y busquedas coinciden en los tres historiales.")
+    return resultados
+}
+
+export function ImprimirHistorialAlReves(){
+    return Inst_linkedList.imprimirAlReves()
+}
+
+export function ProbarTamanioRecursivo100000(){
+    const cantidadAtenciones = 100000
+    const servicio = Servicios.get("ERT544")
+    if(servicio === undefined){
+        throw new Error("No se encontro el servicio base para generar atenciones.")
+    }
+
+    const historial = new Link_vagons()
+    const inicioGeneracion = Date.now()
+
+    for(let i = 0; i < cantidadAtenciones; i++){
+        historial.NewNodoEnd(new Paciente_veterinario(
+            `C.C. ${1000000000 + i}`,
+            mascotas[i % mascotas.length],
+            "2025-01-01",
+            Especies[i % Especies.length],
+            servicio.Nombre,
+            servicio.Precio,
+            i % 20,
+            Veterinarios[i % Veterinarios.length]
+        ))
+    }
+
+    console.log(
+        `${cantidadAtenciones} atenciones generadas en ${Date.now() - inicioGeneracion} ms.`
+    )
+    console.log(`Tamanio iterativo almacenado: ${historial.TamañoListTupo()}`)
+
+    try{
+        const tamanioRecursivo = historial.tamanioRecursivo()
+        console.log(`Tamanio recursivo: ${tamanioRecursivo}`)
+        return tamanioRecursivo
+    }catch(error){
+        if(error instanceof RangeError && /call stack/i.test(error.message)){
+            console.log(`tamanioRecursivo no pudo terminar: ${error.message}`)
+            console.log(
+                "La recursion necesita O(n) memoria auxiliar para sus marcos; el limite de pila de llamadas se alcanzo."
+            )
+            return null
+        }
+
+        throw error
+    }
 }

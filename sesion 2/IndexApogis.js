@@ -38,7 +38,10 @@ import{
     buscarServicio,
     rutaDeServicio,
     precioPaquete,
-    serviciosEnRango
+    serviciosEnRango,
+    VerificarRecursividadHistoriales,
+    ImprimirHistorialAlReves,
+    ProbarTamanioRecursivo100000
 
 }from "./Patitas-clinica-analitica/controlador.js" 
 
@@ -100,6 +103,12 @@ while(true){
 
         23- Buscar servicios por rango de precio
 
+        24- Comparar metodos recursivos con Lola, Toby y Mia
+
+        25- Imprimir lista enlazada al reves
+
+        26- Probar tamanio recursivo con 100000 atenciones
+
         0- salir de motor patitas
         
     `)
@@ -111,7 +120,7 @@ while(true){
 
         OpIndexApogis= Number(prompts("ingrese numero de opcion deseado ")) 
 
-        if( OpIndexApogis<0 || OpIndexApogis>23 || !Number.isInteger(OpIndexApogis)){
+        if( OpIndexApogis<0 || OpIndexApogis>26 || !Number.isInteger(OpIndexApogis)){
             console.log("opcion selecionada no valida") 
             continue
         } 
@@ -256,6 +265,18 @@ while(true){
     }
     else if(OpIndexApogis == 23){
         serviciosEnRango()
+        continue
+    }
+    else if(OpIndexApogis == 24){
+        VerificarRecursividadHistoriales()
+        continue
+    }
+    else if(OpIndexApogis == 25){
+        ImprimirHistorialAlReves()
+        continue
+    }
+    else if(OpIndexApogis == 26){
+        ProbarTamanioRecursivo100000()
         continue
     }
 

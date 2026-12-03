@@ -396,6 +396,74 @@ export class Link_vagons{
 
     }
 
+    tamanioRecursivo(){
+        return this._tamanioRecursivo(this.Alpha)
+    }
+
+    _tamanioRecursivo(nodo){
+        if(nodo === null){
+            return 0
+        }
+
+        return 1 + this._tamanioRecursivo(nodo.Proximo)
+    }
+
+    costoTotalRecursivo(){
+        return this._costoTotalRecursivo(this.Alpha)
+    }
+
+    _costoTotalRecursivo(nodo){
+        if(nodo === null){
+            return 0
+        }
+
+        const costo = nodo.ShrodingerBox.MontoConsult
+        if(!Number.isFinite(costo)){
+            throw new TypeError("Cada atencion debe tener un MontoConsult numerico.")
+        }
+
+        return costo + this._costoTotalRecursivo(nodo.Proximo)
+    }
+
+    buscarRecursivo(condicion){
+        if(typeof condicion !== "function"){
+            throw new TypeError("condicion debe ser una funcion.")
+        }
+
+        const encontrado = this._buscarRecursivo(this.Alpha, condicion)
+        return encontrado === null ? false : [encontrado]
+    }
+
+    _buscarRecursivo(nodo, condicion){
+        if(nodo === null){
+            return null
+        }
+
+        if(condicion(nodo.ShrodingerBox)){
+            return nodo
+        }
+
+        return this._buscarRecursivo(nodo.Proximo, condicion)
+    }
+
+    imprimirAlReves(){
+        const impresos = this._imprimirAlReves(this.Alpha)
+        if(impresos === 0){
+            console.log("La lista no contiene atenciones.")
+        }
+        return impresos
+    }
+
+    _imprimirAlReves(nodo){
+        if(nodo === null){
+            return 0
+        }
+
+        const impresos = this._imprimirAlReves(nodo.Proximo)
+        console.log(nodo.ShrodingerBox)
+        return impresos + 1
+    }
+
 }  
 
 export class PacienteVetCola{ 
