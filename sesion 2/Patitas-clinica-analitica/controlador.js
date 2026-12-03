@@ -1400,3 +1400,171 @@ export function profundidad(categoria, mostrarResultado = true){
 
     return resultado
 }
+
+export function buscarServicio(categoria, nombre, mostrarResultado = true){
+    const categoriaActual = resolverCategoria(categoria)
+    if(nombre === undefined){
+        nombre = prompts("Ingrese el nombre del servicio a buscar ")
+    }
+
+    if(typeof nombre !== "string" || nombre.trim() === ""){
+        throw new TypeError("nombre debe ser un texto no vacio.")
+    }
+
+    const nombreBuscado = nombre.trim().toLocaleLowerCase()
+    let encontrado = null
+
+    for(const servicio of categoriaActual.Servicios){
+        if(servicio.Nombre.toLocaleLowerCase() === nombreBuscado){
+            encontrado = servicio
+            break
+        }
+    }
+
+    if(encontrado === null){
+        for(const subcategoria of categoriaActual.Subcategorias){
+            encontrado = buscarServicio(subcategoria, nombre, false)
+            if(encontrado !== null){
+                break
+            }
+        }
+    }
+
+    if(mostrarResultado){
+        if(encontrado === null){
+            console.log(`No se encontro el servicio "${nombre}" en ${categoriaActual.Nombre}.`)
+        }else{
+            console.log("Servicio encontrado:")
+            console.table(encontrado)
+        }
+    }
+
+    return encontrado
+}
+
+function encontrarRutaCategoria(categoriaBuscada, categoriaActual = catalogo, ruta = []){
+    const rutaActual = [...ruta, categoriaActual.Nombre]
+    if(categoriaActual === categoriaBuscada){
+        return rutaActual
+    }
+
+    for(const subcategoria of categoriaActual.Subcategorias){
+        const rutaEncontrada = encontrarRutaCategoria(
+            categoriaBuscada,
+            subcategoria,
+            rutaActual
+        )
+        if(rutaEncontrada !== null){
+            return rutaEncontrada
+        }
+    }
+
+    return null
+}
+
+export function rutaDeServicio(categoria, nombre, ruta = null, mostrarResultado = true){
+    const categoriaActual = resolverCategoria(categoria)
+    if(nombre === undefined){
+        nombre = prompts("Ingrese el nombre del servicio ")
+    }
+
+    if(typeof nombre !== "string" || nombre.trim() === ""){
+        throw new TypeError("nombre debe ser un texto no vacio.")
+    }
+
+    const rutaCategoria = ruta === null
+        ? encontrarRutaCategoria(categoriaActual) || [categoriaActual.Nombre]
+        : ruta
+    const nombreBuscado = nombre.trim().toLocaleLowerCase()
+    let rutaEncontrada = null
+
+    for(const servicio of categoriaActual.Servicios){
+        if(servicio.Nombre.toLocaleLowerCase() === nombreBuscado){
+            rutaEncontrada = [...rutaCategoria, servicio.Nombre]
+            break
+        }
+    }
+
+    if(rutaEncontrada === null){
+        for(const subcategoria of categoriaActual.Subcategorias){
+            rutaEncontrada = rutaDeServicio(
+                subcategoria,
+                nombre,
+                [...rutaCategoria, subcategoria.Nombre],
+                false
+            )
+            if(rutaEncontrada !== null){
+                break
+            }
+        }
+    }
+
+    if(mostrarResultado){
+        if(rutaEncontrada === null){
+            console.log(`No se encontro el servicio "${nombre}" en ${categoriaActual.Nombre}.`)
+        }else{
+            console.log(`Ruta del servicio: ${rutaEncontrada.join(" > ")}`)
+        }
+    }
+
+    return rutaEncontrada
+}
+
+function sumarPreciosServicios(categoria){
+    let total = categoria.Servicios.reduce(
+        (suma, servicio) => suma + servicio.Precio,
+        0
+    )
+
+    for(const subcategoria of categoria.Subcategorias){
+        total += sumarPreciosServicios(subcategoria)
+    }
+
+    return total
+}
+
+export function precioPaquete(categoria, mostrarResultado = true){
+    const categoriaActual = resolverCategoria(categoria)
+    const subtotal = sumarPreciosServicios(categoriaActual)
+    const precioFinal = subtotal * 0.9
+
+    if(mostrarResultado){
+        console.log(`Subtotal: $${new Intl.NumberFormat("es-CO").format(subtotal)}`)
+        console.log("Descuento aplicado una sola vez: 10%")
+        console.log(`Precio del paquete: $${new Intl.NumberFormat("es-CO").format(precioFinal)}`)
+    }
+
+    return precioFinal
+}
+
+export function serviciosEnRango(categoria, min, max, imprimir = true){
+    const categoriaActual = resolverCategoria(categoria)
+    if(min === undefined){
+        min = Number(prompts("Ingrese el precio minimo "))
+    }
+    if(max === undefined){
+        max = Number(prompts("Ingrese el precio maximo "))
+    }
+
+    if(!Number.isFinite(min) || !Number.isFinite(max) || min > max){
+        throw new RangeError("El rango debe tener precios numericos y min <= max.")
+    }
+
+    const encontrados = categoriaActual.Servicios.filter(
+        servicio => servicio.Precio >= min && servicio.Precio <= max
+    )
+
+    for(const subcategoria of categoriaActual.Subcategorias){
+        encontrados.push(...serviciosEnRango(subcategoria, min, max, false))
+    }
+
+    if(imprimir){
+        if(encontrados.length === 0){
+            console.log("No hay servicios dentro del rango indicado.")
+        }else{
+            console.table(encontrados)
+        }
+    }
+
+    return encontrados
+}

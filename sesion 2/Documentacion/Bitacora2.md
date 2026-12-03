@@ -418,6 +418,52 @@ Se agrego `Especializada` al catalogo, con la subcategoria `Oftalmologia` y el s
 
 La entrada de menu permite ejecutar `contarServicios` y `profundidad` escogiendo una categoria de la estructura; `listarCatalogo` imprime el arbol completo. Las pruebas de escritorio y de ejecucion confirmaron el conteo, la profundidad, el precio y el recorrido de la nueva rama.
 
+## MiniReto 10 - Busqueda, rutas, paquetes y rangos
+
+### Busqueda y ruta del servicio
+
+Las pruebas se hicieron desde el nodo raiz `Patitas`, para comprobar que la busqueda recorre todas las categorias. La busqueda devuelve el mismo objeto del catalogo y se detiene al encontrar la primera coincidencia; si no hay coincidencia devuelve `null`.
+
+| Caso | Resultado de `buscarServicio` | Resultado de `rutaDeServicio` |
+|---|---|---|
+| Servicio de primer nivel: `Vacunación anual` | Objeto de servicio encontrado | `["Patitas", "Prevención", "Vacunación anual"]` |
+| Servicio mas profundo: `Radiografía de pata` | Objeto de servicio encontrado | `["Patitas", "Consultas", "Traumatología", "Imágenes", "Radiografía de pata"]` |
+| Nombre inexistente | `null` | `null` |
+
+La ruta termina en el servicio porque el modelo de servicios solo contiene `Nombre` y `Precio`; no relaciona servicios con especies o mascotas. Por esa razon no se agrega `Gata` a la ruta del ejemplo: esa relacion no existe en el catalogo actual.
+
+### Precio de paquete con descuento unico
+
+`precioPaquete` utiliza una funcion auxiliar que suma primero los precios sin descuento. Solo despues de terminar el recorrido aplica el 10 % una vez.
+
+| Categoria | Suma antes del descuento | 10 % | Precio final |
+|---|---:|---:|---:|
+| `Cirugías` | $430.000 | $43.000 | $387.000 |
+| `Patitas` | $791.000 | $79.100 | $711.900 |
+
+### Error comun: descontar en cada llamada recursiva
+
+Si cada categoria devuelve su subtotal multiplicado por 0,9, las categorias profundas reciben el descuento varias veces y las categorias mas superficiales reciben menos descuentos. En el catalogo actual, para `Patitas`, la version incorrecta calcula:
+
+```text
+Prevencion: 125.000 x 0,9 = 112.500
+Imagenes: 120.000 x 0,9 = 108.000
+Traumatologia: (60.000 + 108.000) x 0,9 = 151.200
+Consultas: 151.200 x 0,9 = 136.080
+Cirugias: 430.000 x 0,9 = 387.000
+Oftalmologia: 56.000 x 0,9 = 50.400
+Especializada: 50.400 x 0,9 = 45.360
+Patitas: (112.500 + 136.080 + 387.000 + 45.360) x 0,9 = 612.846
+```
+
+El resultado correcto es sumar los servicios una sola vez: $791.000. Luego se aplica un unico descuento de $79.100, para un total de **$711.900**. El resultado incorrecto de $612.846 descuenta mas del 10 % y varia segun la profundidad de cada servicio.
+
+### Servicios en un rango de precios
+
+El rango es inclusivo en ambos extremos. Para `serviciosEnRango(Patitas, 60.000, 120.000)`, el resultado incluye `Consulta por cojera` ($60.000), `Vacunación anual` ($85.000) y `Radiografía de pata` ($120.000). Se probo tambien que la busqueda del rango recorre subcategorias y conserva los servicios coincidentes.
+
+Las cuatro funciones se pueden ejecutar desde las nuevas opciones del menu; cuando requieren categoria, nombre o limites, ellas mismas solicitan esos datos.
+
 ## Entrega y comprobaciones pendientes
 
 Los enunciados tambien solicitan un repositorio publico `patitas-motor`, los archivos `src/` y `pruebas/`, un `README.md`, pruebas reproducibles por reto y commits diferenciados, incluyendo una version `v0.1`. En el estado revisado, la carpeta del proyecto contiene los tres archivos JavaScript mencionados arriba; no contiene esos directorios ni ese README, y no se verifico un repositorio independiente `patitas-motor` ni los commits requeridos. Por tanto, las pruebas aisladas de esta bitacora no deben confundirse con el cumplimiento completo de esos criterios.

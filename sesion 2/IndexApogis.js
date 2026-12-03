@@ -34,7 +34,11 @@ import{
     rehacer,
     contarServicios,
     listarCatalogo,
-    profundidad
+    profundidad,
+    buscarServicio,
+    rutaDeServicio,
+    precioPaquete,
+    serviciosEnRango
 
 }from "./Patitas-clinica-analitica/controlador.js" 
 
@@ -88,6 +92,14 @@ while(true){
 
         19- Consultar profundidad de una categoria
 
+        20- Buscar servicio en el catalogo
+
+        21- Consultar ruta de un servicio
+
+        22- Calcular precio del paquete
+
+        23- Buscar servicios por rango de precio
+
         0- salir de motor patitas
         
     `)
@@ -99,7 +111,7 @@ while(true){
 
         OpIndexApogis= Number(prompts("ingrese numero de opcion deseado ")) 
 
-        if( OpIndexApogis<0 || OpIndexApogis>19 || !Number.isInteger(OpIndexApogis)){ 
+        if( OpIndexApogis<0 || OpIndexApogis>23 || !Number.isInteger(OpIndexApogis)){
             console.log("opcion selecionada no valida") 
             continue
         } 
@@ -228,6 +240,22 @@ while(true){
     }
     else if(OpIndexApogis == 19){
         profundidad()
+        continue
+    }
+    else if(OpIndexApogis == 20){
+        buscarServicio()
+        continue
+    }
+    else if(OpIndexApogis == 21){
+        rutaDeServicio()
+        continue
+    }
+    else if(OpIndexApogis == 22){
+        precioPaquete()
+        continue
+    }
+    else if(OpIndexApogis == 23){
+        serviciosEnRango()
         continue
     }
 
